@@ -44,7 +44,7 @@ Comes with **both** a polished web UI (Flask) and a feature-rich CLI (with `rich
 Requires Python 3.10+.
 
 ```bash
-git clone https://github.com/<your-username>/crypto-toolkit.git
+git clone https://github.com/TasDos0101/crypto-toolkit.git
 cd crypto-toolkit
 
 python -m venv .venv
