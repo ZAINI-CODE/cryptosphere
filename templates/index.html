@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Toolkit</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 Crypto Toolkit</h1>
+            <p>Classical ciphers · RSA · AES · Hashing · CTF helpers</p>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-button active" data-tab="ciphers">Ciphers</button>
+            <button class="tab-button" data-tab="rsa">RSA</button>
+            <button class="tab-button" data-tab="hashing">Hashing</button>
+            <button class="tab-button" data-tab="ctf">CTF Tools</button>
+            <button class="tab-button" data-tab="about">About</button>
+        </nav>
+
+        <!-- ===== CIPHERS TAB ===== -->
+        <section class="tab-content active" id="tab-ciphers">
+            <h2>Encrypt / Decrypt</h2>
+            <div class="form-row">
+                <label for="cipherSelect">Cipher:</label>
+                <select id="cipherSelect">
+                    {% for name, description, requires_key in ciphers %}
+                        {% if name != 'rsa' %}
+                        <option value="{{ name }}" data-requires-key="{{ requires_key|lower }}" data-description="{{ description }}">{{ name }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <p class="hint" id="cipherDescription"></p>
+
+            <div class="form-row" id="keyRow">
+                <label for="cipherKey">Key:</label>
+                <input type="text" id="cipherKey" placeholder="Enter cipher key">
+            </div>
+
+            <div class="input-group">
+                <label for="cipherInput">Input text:</label>
+                <textarea id="cipherInput" placeholder="Text to encrypt or decrypt..."></textarea>
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="runCipher('encrypt')">Encrypt</button>
+                <button class="btn btn-accent" onclick="runCipher('decrypt')">Decrypt</button>
+            </div>
+
+            <div class="input-group">
+                <label for="cipherOutput">Output:</label>
+                <textarea id="cipherOutput" readonly></textarea>
+            </div>
+        </section>
+
+        <!-- ===== RSA TAB ===== -->
+        <section class="tab-content" id="tab-rsa">
+            <h2>RSA — Educational Implementation</h2>
+            <div class="warning-box">
+                ⚠️ Textbook RSA without padding. Educational only — do not use in production.
+            </div>
+
+            <h3>Key generation</h3>
+            <div class="form-row">
+                <label for="rsaKeySize">Key size:</label>
+                <select id="rsaKeySize">
+                    <option value="1024">1024 bits</option>
+                    <option value="2048" selected>2048 bits</option>
+                    <option value="4096">4096 bits</option>
+                </select>
+                <label for="rsaExponent">e:</label>
+                <input type="number" id="rsaExponent" value="65537" min="3" step="2">
+                <button class="btn btn-primary" onclick="rsaGenerate()">Generate keys</button>
+            </div>
+
+            <div class="key-container">
+                <div class="key-box">
+                    <label>Public key:</label>
+                    <textarea id="rsaPublicKey" readonly></textarea>
+                </div>
+                <div class="key-box">
+                    <label>Private key:</label>
+                    <textarea id="rsaPrivateKey" readonly></textarea>
+                </div>
+            </div>
+
+            <h3>Encrypt</h3>
+            <div class="input-group">
+                <label for="rsaPlaintext">Plaintext:</label>
+                <textarea id="rsaPlaintext" placeholder="Text to encrypt..."></textarea>
+            </div>
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="rsaEncrypt(false)">Encrypt</button>
+                <button class="btn btn-accent" onclick="rsaEncrypt(true)">Encrypt with visualization</button>
+            </div>
+
+            <div id="visualizationContainer" class="visualization-container" style="display:none;">
+                <h3>Encryption steps</h3>
+                <div id="visualizationSteps"></div>
+            </div>
+
+            <div class="input-group">
+                <label for="rsaCiphertext">Ciphertext:</label>
+                <textarea id="rsaCiphertext" readonly></textarea>
+            </div>
+
+            <h3>Decrypt</h3>
+            <div class="input-group">
+                <label for="rsaDecryptInput">Ciphertext input:</label>
+                <textarea id="rsaDecryptInput" placeholder="Paste ciphertext..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="rsaDecrypt()">Decrypt</button>
+            <div class="input-group">
+                <label for="rsaDecryptedText">Recovered plaintext:</label>
+                <textarea id="rsaDecryptedText" readonly></textarea>
+            </div>
+        </section>
+
+        <!-- ===== HASHING TAB ===== -->
+        <section class="tab-content" id="tab-hashing">
+            <h2>Hashing tools</h2>
+
+            <h3>Compute hashes</h3>
+            <div class="input-group">
+                <label for="hashInput">Text:</label>
+                <textarea id="hashInput" placeholder="Text to hash..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="computeHashes()">Compute MD5 / SHA-1 / SHA-2 family</button>
+            <div id="hashResults" class="results-table"></div>
+
+            <h3>Identify hash type</h3>
+            <div class="form-row">
+                <input type="text" id="identifyInput" placeholder="Paste a hash to identify..." style="flex:1;">
+                <button class="btn btn-primary" onclick="identifyHash()">Identify</button>
+            </div>
+            <div id="identifyResults"></div>
+        </section>
+
+        <!-- ===== CTF TAB ===== -->
+        <section class="tab-content" id="tab-ctf">
+            <h2>CTF Tools</h2>
+
+            <h3>Auto-detect and solve</h3>
+            <div class="input-group">
+                <label for="autoInput">Suspicious text:</label>
+                <textarea id="autoInput" placeholder="Paste mystery text from a CTF challenge..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="autoSolve()">Detect & solve</button>
+            <div id="autoResults"></div>
+
+            <h3>Brute-force</h3>
+            <div class="form-row">
+                <label for="bruteCipher">Cipher:</label>
+                <select id="bruteCipher">
+                    <option value="caesar">Caesar (26 keys)</option>
+                    <option value="xor">XOR single-byte (256 keys)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label for="bruteInput">Ciphertext:</label>
+                <textarea id="bruteInput" placeholder="Ciphertext to brute-force..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="bruteForce()">Brute-force</button>
+            <div id="bruteResults" class="results-table"></div>
+
+            <h3>Frequency analysis</h3>
+            <div class="input-group">
+                <label for="freqInput">Text:</label>
+                <textarea id="freqInput" placeholder="Paste text for letter frequency analysis..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="frequencyAnalysis()">Analyze</button>
+            <div id="freqResults"></div>
+        </section>
+
+        <!-- ===== ABOUT TAB ===== -->
+        <section class="tab-content" id="tab-about">
+            <h2>About</h2>
+            <p>A multi-cipher toolkit for learning, experimentation, and CTF challenges. Includes:</p>
+            <ul>
+                <li><strong>Classical ciphers:</strong> Caesar, ROT13, Atbash, Vigenère, XOR, Base64</li>
+                <li><strong>Modern symmetric:</strong> AES-256-GCM (via the <code>cryptography</code> library)</li>
+                <li><strong>Public-key (educational):</strong> textbook RSA with step-by-step visualization</li>
+                <li><strong>Hashing:</strong> MD5, SHA-1, SHA-2 family, plus a hash-type identifier</li>
+                <li><strong>CTF helpers:</strong> cipher auto-detector, Caesar / XOR brute-force, letter-frequency analysis</li>
+            </ul>
+            <div class="warning-box">
+                ⚠️ The RSA implementation is textbook (no padding) and is for educational use only. AES uses a vetted library and is safe for general use.
+            </div>
+            <p>Also available as a CLI: <code>python cli.py --help</code></p>
+        </section>
+
+        <div id="notification" class="notification"></div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
