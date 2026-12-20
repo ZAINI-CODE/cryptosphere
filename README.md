@@ -33,8 +33,14 @@ Open [home](http://127.0.0.1:5000/) or the [dashboard](http://127.0.0.1:5000/das
 
 1. In AES-GCM, leave the key blank, execute and choose Use output. Execute again to recover your message. The Base64 envelope contains nonce, encrypted bytes and tag. Other block modes are unauthenticated. ECB exposes repeated blocks.
 2. In ECDSA, generate keys, sign, then verify. Change a letter and verify again. An invalid signature is a successful execution of the verification operation.
-3. In X.509, create a 365-day CA and a CSR with a different common name. Issue for 30 days. Validate, revoke and validate again. Retain the CRL when revoking further leaves. This direct-issuer model has no trusted OS integration, name verification or general path building.
+3. In X.509, create a 365-day CA and a CSR with a different common name. Issue for 30 days. Validate, revoke and validate again. Retain the CRL when revoking further leaves. For a delegated issuer, create an intermediate with a distinct subject and shorter lifetime before the CSR. The tab inventory keeps 32 public records. Loading a public certificate clears its corresponding signing key. Supply matching PEM keys and the latest issuer CRLs separately. Trust is explicit and limited to one optional intermediate. There is no OS trust integration, hostname check or general path builder.
 4. In Benchmark select a category and loop count. Compare like operations on the same generated payload. The timers exclude setup, except that encryption generates fresh nonces. Reports filter retained events and export CSV or browser print to PDF. The operation timer includes handler overhead. Browser and network latency are excluded.
+
+## Read the first block
+
+In AES-128, AES-192, AES-256, AES-GCM or DES, execute a sample and select a round in the result. Read AES bytes down columns. Shaded cells changed relative to the prior state. DES shows halves, expansion, round keys, substitution and permutations. The viewer checks the final primitive block against PyCryptodome. CBC applies an IV XOR outside the primitive, while CTR, CFB, OFB and GCM use forward encryption to generate the first mask in both directions. GCM tag generation is outside this viewer. Round keys appear on screen. Keep screenshots free of secrets.
+
+The Learning center includes fifteen guided exercises and four interactive questions. Use the topic selector to find a lesson. Practice access decisions with fictional examples.
 
 ## Architecture and API
 
@@ -51,9 +57,13 @@ Activate the virtual environment and install requirements-dev.txt. Use an instal
 
 ## Publication and hosting
 
-Retain LICENSE and upstream credit. Review all branches, historical artifacts, personal details, sample files and dependencies before any publication. After owner approval create an empty cryptosphere repository, add it as a separate remote named publication and push main to publication only. The existing origin belongs to upstream. The included workflow has only been prepared locally.
+The public [CryptoSphere repository](https://github.com/ZAINI-CODE/cryptosphere) uses main. See [Actions](https://github.com/ZAINI-CODE/cryptosphere/actions) for build status. In the original Windows checkout the publication remote points here and origin belongs to upstream. Use git push publication HEAD:main from cryptosphere-release. Preserve the original MIT notice.
 
 Use a single Python web service with persistent disk, install requirements.txt and start python app.py. Configure real environment variables from .env.example. The application does not read .env automatically. Set BIND_HOST=0.0.0.0, the platform PORT, an independent high-entropy SECRET_KEY, HTTPS_ONLY=1 behind a TLS terminator and DATABASE_PATH on private durable storage. Check /health, cookies and a complete round trip in staging. Apply proxy request limits and timeouts, review forwarded-client attribution, test load and restrict access before public use. SQLite and process-local throttling are designed for a single small instance. Static hosting alone cannot serve the API.
+
+### Container deployment
+
+Build with docker build -t cryptosphere . from the repository root. The image runs as UID 10001. Provide a writable persistent volume at /data, inject a random SECRET_KEY using the hosting service secret manager and forward HTTPS to port 5000 through a trusted proxy. A new named Docker volume inherits the image directory permissions. Check the mounted path when using a bind mount. Default HTTPS_ONLY=1 requires HTTPS for browser session cookies. Only disable it in isolated loopback testing. Verify GET /health, a test operation and session continuity after restart. Roll back to the prior image and a compatible database backup on failure.
 
 ## Credits
 
