@@ -12,6 +12,7 @@ from ciphers import get_cipher
 from ciphers.hashes import compute_hashes, identify_hash, SUPPORTED_HASHES
 
 app = Flask(__name__)
+app.json.sort_keys = False
 
 
 def session_secret():
