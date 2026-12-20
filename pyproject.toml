@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "crypto-toolkit"
+name = "cryptosphere"
 version = "0.1.0"
-description = "Multi-cipher cryptography toolkit with CTF helpers (CLI + Flask web UI)."
+description = "CryptoSphere interactive cryptography labs"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
@@ -26,8 +26,8 @@ classifiers = [
     "Topic :: Security :: Cryptography",
 ]
 dependencies = [
-    "Flask>=3.0.0,<4.0.0",
-    "cryptography>=42.0.0,<46.0.0",
+    "Flask>=3.1,<4", "pycryptodome>=3.21,<4", "waitress>=3,<4",
+    "cryptography>=45,<47",
     "rich>=13.0.0,<15.0.0",
 ]
 
@@ -37,15 +37,11 @@ dev = ["pytest>=8.0.0"]
 [project.scripts]
 # After `pip install .`, these commands become available system-wide:
 crypto-toolkit = "cli:main"
-crypto-toolkit-web = "app:run"
-
-[project.urls]
-Homepage = "https://github.com/your-username/crypto-toolkit"
-Repository = "https://github.com/your-username/crypto-toolkit"
+cryptosphere-web = "app:run"
 
 [tool.setuptools]
 py-modules = ["cli", "app"]
 
 [tool.setuptools.packages.find]
-include = ["ciphers*", "ctf_tools*"]
+include = ["sphere*", "ciphers*", "ctf_tools*"]
 exclude = ["tests*", "docs*", "logs*", "uploads*"]
