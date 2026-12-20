@@ -11,12 +11,7 @@ SUPPORTED_HASHES = ("md5", "sha1", "sha224", "sha256", "sha384", "sha512")
 def compute_hashes(text: str, algorithms: Tuple[str, ...] = SUPPORTED_HASHES) -> Dict[str, str]:
     """Compute the requested hashes over a UTF-8 string."""
     data = text.encode("utf-8")
-    result = {}
-    for algo in algorithms:
-        h = hashlib.new(algo)
-        h.update(data)
-        result[algo] = h.hexdigest()
-    return result
+    return {algo: hashlib.new(algo, data).hexdigest() for algo in dict.fromkeys(algorithms)}
 
 
 # Hash identification by length + character set.
@@ -50,14 +45,17 @@ FILE_ALGORITHMS = ("sha256", "sha512", "sha3_256")
 def file_digest(path, algorithm: str = "sha256") -> str:
     """Hash a regular file in bounded chunks without decoding its contents."""
     from pathlib import Path
+    from stat import S_ISREG
 
     if algorithm not in FILE_ALGORITHMS:
         raise ValueError("Unsupported file digest")
     source = Path(path)
-    if not source.is_file():
+    info = source.stat()
+    if not S_ISREG(info.st_mode):
         raise OSError("Expected a readable file")
     digest = hashlib.new(algorithm)
-    with source.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
+    buffer = memoryview(bytearray(min(1024 * 1024, max(8192, info.st_size))))
+    with source.open("rb", buffering=0) as stream:
+        while count := stream.readinto(buffer):
+            digest.update(buffer[:count])
     return digest.hexdigest()
