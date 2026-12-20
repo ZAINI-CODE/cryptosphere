@@ -42,6 +42,8 @@ def test_browser(tmp_path, monkeypatch):
         p.click("#matches a")
         p.click("#run")
         p.wait_for_selector("progress")
+        p.click("#run")
+        p.wait_for_selector("progress")
         p.goto(base + "/dashboard#DES")
         p.click("#run")
         p.click('[aria-label="Next round"]')
@@ -75,6 +77,9 @@ def test_browser(tmp_path, monkeypatch):
         p.locator("#quiz button").nth(1).click()
         assert "Correct" in p.inner_text("#quiz")
         p.goto(base + "/dashboard#Reports")
+        p.wait_for_selector("#trend svg")
+        p.select_option("#series", index=1)
+        assert "2 matching" in p.inner_text("#trend")
         with p.expect_download() as download:
             p.click("#csv")
         assert "sha256" in download.value.path().read_text()
