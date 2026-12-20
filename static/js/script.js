@@ -1,3 +1,4 @@
+import { teach } from "./lessons.js";
 import { inventory } from "./inventory.js";
 import { rounds } from "./rounds.js";
 import { sky } from "./art.js";
@@ -677,7 +678,7 @@ function resource(n) {
     ],
     [
       "References",
-      "FIPS 197 for AES, FIPS 180-4 for SHA-2, RFC 8017 for RSA and RFC 5280 for certificate validation. This lab checks direct issuance only.",
+      "FIPS 197 for AES, FIPS 180-4 for SHA-2, RFC 8017 for RSA and RFC 5280 for certificate validation. This lab checks a teaching root with up to one intermediate.",
     ],
   ];
   let terms = [
@@ -757,6 +758,7 @@ function resource(n) {
           )
           .join("")
       : "");
+  if (n === "Learning center") teach(box, link, card);
   $("#find").oninput = (e) =>
     all("details").forEach(
       (d) =>
