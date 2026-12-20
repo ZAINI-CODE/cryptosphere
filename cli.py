@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Crypto Toolkit — CLI.
+CryptoSphere command line.
 
 Examples:
   python cli.py list
   python cli.py encrypt caesar "hello world" --key 3
   python cli.py decrypt caesar "khoor zruog" --key 3
   python cli.py decrypt base64 "aGVsbG8="
-  python cli.py hash "password"
+  python cli.py checksum report.pdf
+  python cli.py hash "practice"
   python cli.py identify-hash "5f4dcc3b5aa765d61d8327deb882cf99"
   python cli.py freq "Lorem ipsum dolor sit amet..."
   python cli.py brute caesar "khoor zruog"
@@ -72,6 +73,28 @@ def cmd_decrypt(args):
     result = cipher.decrypt(args.text, key)
     console.print(Panel(result, title=f"Decrypted ({args.cipher})", border_style="green"))
 
+
+def cmd_checksum(args):
+    """Use plain output so shell scripts receive the full digest on one line."""
+    import hmac
+    import sys
+    from ciphers.hashes import file_digest
+
+    try:
+        actual = file_digest(args.path, args.algorithm)
+    except OSError as exc:
+        print(f"Cannot read input file: {exc}", file=sys.stderr)
+        return 2
+    if args.expect is None:
+        print(actual)
+        return 0
+    expected = args.expect.strip().lower()
+    if len(expected) != len(actual) or any(c not in "0123456789abcdef" for c in expected):
+        print(f"Expected {len(actual)} hexadecimal digits", file=sys.stderr)
+        return 2
+    matches = hmac.compare_digest(actual, expected)
+    print("Match" if matches else "Mismatch")
+    return 0 if matches else 1
 
 def cmd_hash(args):
     hashes = compute_hashes(args.text, tuple(args.algorithms) if args.algorithms else SUPPORTED_HASHES)
@@ -193,8 +216,8 @@ def _coerce_key(cipher_name: str, key_str):
 
 def build_parser():
     parser = argparse.ArgumentParser(
-        prog="crypto-toolkit",
-        description="A multi-cipher CLI toolkit with CTF helpers.",
+        prog="cryptosphere",
+        description="CryptoSphere classroom tools and file verification.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -209,6 +232,13 @@ def build_parser():
     p_dec.add_argument("cipher", choices=sorted(CIPHERS))
     p_dec.add_argument("text")
     p_dec.add_argument("--key", help="Cipher key (required for most ciphers)")
+
+    from ciphers.hashes import FILE_ALGORITHMS
+
+    checksum = sub.add_parser("checksum", help="Print or verify a file digest")
+    checksum.add_argument("path", help="Path to the file")
+    checksum.add_argument("--algorithm", choices=FILE_ALGORITHMS, default="sha256")
+    checksum.add_argument("--expect", help="Trusted hexadecimal digest to compare")
 
     p_hash = sub.add_parser("hash", help="Compute common hashes of a string")
     p_hash.add_argument("text")
@@ -243,6 +273,7 @@ def main(argv=None):
         "list": cmd_list,
         "encrypt": cmd_encrypt,
         "decrypt": cmd_decrypt,
+        "checksum": cmd_checksum,
         "hash": cmd_hash,
         "identify-hash": cmd_identify_hash,
         "freq": cmd_freq,
@@ -250,8 +281,8 @@ def main(argv=None):
         "auto": cmd_auto,
         "rsa-gen": cmd_rsa_gen,
     }
-    handlers[args.command](args)
+    return handlers[args.command](args)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
