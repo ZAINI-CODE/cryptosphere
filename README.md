@@ -1,226 +1,78 @@
-# 🔐 Crypto Toolkit
+# CryptoSphere
 
-A multi-cipher cryptography toolkit for learning, experimentation, and CTF challenges. Includes classical ciphers, modern symmetric encryption (AES-256-GCM), an educational textbook RSA implementation with step-by-step visualization, hashing tools, and CTF helpers (cipher auto-detection, brute-force, frequency analysis).
+Interactive Cryptographic Algorithm Visualization and Performance Analysis Platform
 
-Comes with **both** a polished web UI (Flask) and a feature-rich CLI (with `rich`-powered output).
+Muhammad Zain · FA-23/BSCS/530 · BS Computer Science · Department of Computer Science · Lahore Garrison University · Information Security Lab CC6306
 
----
+Explore a reversible cipher, check a signature, model a small chain and compare measurements. The 65 catalog entries include algorithms, utilities, experiments and a benchmark. Use only synthetic practice data.
 
-## ✨ Features
+![Running landing page](docs/screenshots/landing.png)
+![Dashboard before any operations](docs/screenshots/overview.png)
 
-### 🔡 Classical ciphers
-- **Caesar** (configurable shift)
-- **ROT13**
-- **Atbash**
-- **Vigenère**
-- **XOR** (repeating key, hex-encoded output)
-- **Base64** encoding
+## Run from the source directory
 
-### 🔒 Modern symmetric
-- **AES-256-GCM** — authenticated encryption with PBKDF2 (200k iterations) key derivation, random salt and nonce per message. Uses the vetted `cryptography` library.
+Python 3.10 or later. The installed Windows checkout already has its dependencies. Double-click `start.cmd` or run `.\.venv\Scripts\python.exe app.py`. For a new Windows environment use
 
-### 🔑 Public-key (educational)
-- **RSA** — textbook implementation built from scratch:
-  - Miller–Rabin primality test (40 rounds)
-  - Cryptographically secure random number generation via the `secrets` module
-  - Extended Euclidean algorithm for the modular inverse
-  - Configurable key size (1024 / 2048 / 4096 bits) and public exponent
-  - **Step-by-step visualization** of the encryption process in the web UI
-
-### 🧮 Hashing
-- MD5, SHA-1, SHA-224, SHA-256, SHA-384, SHA-512
-- **Hash type identifier** — guess the algorithm from a digest's format
-
-### 🚩 CTF helpers
-- **Cipher auto-detector** — given mystery text, guess what encoding/cipher it is
-- **Auto-solver** — try multiple ciphers and rank candidate plaintexts by English-likeness (chi-squared scoring)
-- **Brute-force**: Caesar (26 keys) and single-byte XOR (256 keys)
-- **Frequency analysis** with English reference frequencies
-
----
-
-## 🚀 Quick start
-
-Requires Python 3.10+.
-
-```bash
-git clone https://github.com/TasDos0101/crypto-toolkit.git
-cd crypto-toolkit
-
-python -m venv .venv
-# Linux / macOS
-source .venv/bin/activate
-# Windows
-.venv\Scripts\activate
-
-pip install -r requirements.txt
+```powershell
+py -3.10 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\start.cmd
 ```
 
-### Run the web UI
+On Linux use
 
-```bash
-python app.py
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py
 ```
 
-Open <http://127.0.0.1:5000>.
+Open [home](http://127.0.0.1:5000/) or the [dashboard](http://127.0.0.1:5000/dashboard). No frontend build or account is required. Press Ctrl+C in a foreground server terminal to stop. If port 5000 is busy, check the existing health endpoint before launching another server.
 
-### Run the CLI
+## First exercises
 
-```bash
-# List ciphers
-python cli.py list
-```
+1. In AES-GCM, leave the key blank, execute and choose Use output. Execute again to recover your message. The Base64 envelope contains nonce, encrypted bytes and tag. Other block modes are unauthenticated. ECB exposes repeated blocks.
+2. In ECDSA, generate keys, sign, then verify. Change a letter and verify again. An invalid signature is a successful execution of the verification operation.
+3. In X.509, create a 365-day CA and a CSR with a different common name. Issue for 30 days. Validate, revoke and validate again. Retain the CRL when revoking further leaves. This direct-issuer model has no trusted OS integration, name verification or general path building.
+4. In Benchmark select a category and loop count. Compare like operations on the same generated payload. The timers exclude setup, except that encryption generates fresh nonces. Reports filter retained events and export CSV or browser print to PDF. The operation timer includes handler overhead. Browser and network latency are excluded.
 
-### Install as a global CLI tool
+## Architecture and API
 
-You can install the toolkit as a regular Python package so the commands work from anywhere in your terminal — just like `git`, `nmap`, or any other system tool:
+Waitress serves Flask, Jinja, CSS and native JavaScript modules from one origin. The existing framework allows the original Windows launch command. The registry in sphere/core.py supplies parameter schemas and implementations. arithmetic.py contains bounded classroom calculations, identity.py handles public keys and certificates, and labs.py holds the chain, comparison exercises and benchmarks. app.py validates requests, manages cookie scope and SQLite metadata, and applies headers and rate limits. The upstream CLI remains separate. Only a subset of old HTTP endpoints is compatible. The web app excludes upstream solving utilities.
 
-```bash
-pip install .
-```
+- GET /health checks database access. GET /api/catalog returns name, group, description, level and fields. Lists specify valid options. Strings are defaults.
+- POST /api/run with same-origin application/json, for example `{"name":"Caesar","params":{"text":"ABC","key":"3"},"save":false}`. All parameter values are strings. The response includes output DEF, ms, steps and fill for the next operation. File inputs are Base64. Accept up to 256 KiB of input and a 1 MiB request. Large encodings can exceed limits on reuse.
+- GET /api/history returns current session events. DELETE /api/history with `{"id":1}` deletes a row or `{"all":true}` clears the session. A maximum of 500 events is kept per session. History activity prunes records over 30 days old. Shorter preferences apply on history reads.
+- Error objects include error. Expect 400 for invalid data, 403 for unsuitable origin or media type, 413 for oversized requests and 429 for overload. The process limits POST and DELETE requests to 90 per minute per remote address.
 
-After that, two commands become available globally (inside your active environment):
+## Verification
 
-```bash
-crypto-toolkit list
-crypto-toolkit auto "Uryyb, Jbeyq!"
-crypto-toolkit-web                       # launches the Flask web UI
-```
+Activate the virtual environment and install requirements-dev.txt. Use an installed Google Chrome or run `python -m playwright install chrome`. Run `python -m pytest -q --ignore=tests/test_ctf_tools.py` for the web project, identity workflows, vectors and upstream cipher tests. The separate legacy CTF suite is outside this verification scope. The browser test uses an isolated SQLite file. Set CAPTURE=1 to regenerate the homepage and overview images. See [progress](docs/PROGRESS.md) for gaps.
 
-For development, install in editable mode so your code changes take effect immediately without reinstalling:
+## Publication and hosting
 
-```bash
-pip install -e .
-```
+Retain LICENSE and upstream credit. Review all branches, historical artifacts, personal details, sample files and dependencies before any publication. After owner approval create an empty cryptosphere repository, add it as a separate remote named publication and push main to publication only. The existing origin belongs to upstream. The included workflow has only been prepared locally.
 
-### CLI usage examples
+Use a single Python web service with persistent disk, install requirements.txt and start python app.py. Configure real environment variables from .env.example. The application does not read .env automatically. Set BIND_HOST=0.0.0.0, the platform PORT, an independent high-entropy SECRET_KEY, HTTPS_ONLY=1 behind a TLS terminator and DATABASE_PATH on private durable storage. Check /health, cookies and a complete round trip in staging. Apply proxy request limits and timeouts, review forwarded-client attribution, test load and restrict access before public use. SQLite and process-local throttling are designed for a single small instance. Static hosting alone cannot serve the API.
 
-```bash
+## Credits
 
-# Encrypt / decrypt
-python cli.py encrypt caesar "hello world" --key 3
-python cli.py decrypt vigenere "Lxfopv Ef Rnhr" --key LEMON
-python cli.py encrypt aes "secret message" --key "my passphrase"
+Based on [Crypto Toolkit](https://github.com/TasDos0101/crypto-toolkit), copyright (c) 2026 Zhandos Timuruly. MIT license retained. See THIRD_PARTY_NOTICES.md and SECURITY.md.
 
-# Hashing
-python cli.py hash "password"
-python cli.py identify-hash "5f4dcc3b5aa765d61d8327deb882cf99"
+## Catalog and course scope
 
-# CTF helpers
-python cli.py freq "Some piece of suspicious text..."
-python cli.py brute caesar "Khoor zruog"
-python cli.py brute xor "1c0111001f010100061a024b53535009181c"
-python cli.py auto "Uryyb, Jbeyq!"
+Weeks 1–2 are prerequisites and 8 and 16 assessments. The Course coverage page maps available exercises to weeks 3–7 and 9–15. The following catalog is generated from the installed handlers.
 
-# RSA
-python cli.py rsa-gen --bits 2048
-```
-
-Run `python cli.py --help` (or `python cli.py <command> --help`) for full usage.
-
-> 💡 If you installed with `pip install .`, replace `python cli.py` with `crypto-toolkit` in all examples above.
-
----
-
-## 🧪 Tests
-
-```bash
-pip install -r requirements-dev.txt
-pytest -v
-```
-
-Includes round-trip tests for every cipher, known-value tests (e.g. the classic "ATTACKATDAWN" / "LEMON" Vigenère vector), AES wrong-key rejection, RSA generation, and CTF tool correctness (frequency scoring, brute-force resolution, auto-solve).
-
----
-
-## 📁 Project structure
-
-```
-crypto-toolkit/
-├── app.py                    # Flask web application
-├── cli.py                    # Command-line interface
-├── ciphers/
-│   ├── base.py               # Abstract Cipher base class
-│   ├── caesar.py
-│   ├── rot13.py
-│   ├── atbash.py
-│   ├── vigenere.py
-│   ├── xor_cipher.py
-│   ├── base64_cipher.py
-│   ├── aes.py                # AES-256-GCM via `cryptography`
-│   ├── rsa.py                # Educational textbook RSA
-│   └── hashes.py             # Hash computation and identification
-├── ctf_tools/
-│   ├── frequency.py          # English-likeness scoring (chi-squared)
-│   ├── bruteforce.py         # Caesar / XOR brute-force
-│   ├── detector.py           # Heuristic cipher identifier
-│   └── autosolve.py          # Combined detect + solve pipeline
-├── tests/                    # pytest test suite
-├── templates/index.html
-├── static/css/style.css
-├── static/js/script.js
-├── requirements.txt
-├── requirements-dev.txt
-├── .env.example
-└── README.md
-```
-
----
-
-## ⚙️ Configuration
-
-Copy `.env.example` to `.env` and customize:
-
-```bash
-cp .env.example .env
-python -c "import secrets; print(secrets.token_hex(32))"  # generate a SECRET_KEY
-```
-
-| Variable      | Default     | Notes                                                                                                  |
-|---------------|-------------|--------------------------------------------------------------------------------------------------------|
-| `SECRET_KEY`  | random      | Used by Flask for sessions.                                                                            |
-| `FLASK_DEBUG` | `0`         | Set to `1` only for local dev. Debug mode exposes a remote Python console — **never** enable publicly. |
-| `FLASK_HOST`  | `127.0.0.1` | Local-only binding is the default.                                                                     |
-| `FLASK_PORT`  | `5000`      |                                                                                                        |
-
----
-
-## 🛠 Tech stack
-
-- **Backend:** Python 3.10+, Flask
-- **Cryptography:** `cryptography` library (AES); custom implementation of Miller–Rabin, extended Euclidean algorithm, and modular exponentiation for RSA
-- **CLI:** `argparse` + `rich` for tables, panels, and color output
-- **Frontend:** vanilla HTML / CSS / JavaScript (no frameworks)
-- **Tests:** `pytest`
-
----
-
-## ⚠️ Security notes
-
-This project mixes **production-grade** and **educational** components on purpose:
-
-- ✅ **AES** uses a vetted library with proper authenticated encryption (GCM), random nonces, and PBKDF2 key derivation. Safe for general use.
-- ❌ **RSA** is a textbook implementation. It encrypts character-by-character with no padding (OAEP / PKCS#1 v1.5), which makes it vulnerable to chosen-plaintext attacks, frequency analysis on the ciphertext, and other well-known weaknesses. **Do not protect real data with it.** It exists to demonstrate the math and let you visualize the algorithm.
-- The web UI has no authentication, rate limiting, or HTTPS. Intended for local use and demos.
-
-For real-world cryptography, use the [`cryptography`](https://cryptography.io/) library directly.
-
----
-
-## 📸 Screenshots
-
-### 🌐 Web Interface
-| Main Dashboard | RSA Visualization |
-| :--- | :--- |
-| ![Main Dashboard](docs/screenshots/WEB_main.png) | ![RSA Visualization](docs/screenshots/encrypt_with_visual.png) |
-
-### 💻 CLI Terminal
-| Cipher List | Auto-detector |
-| :--- | :--- |
-| ![CLI List](docs/screenshots/cli_list.png) | ![Auto-detector](docs/screenshots/cli_auto.png) |
-
----
-
-## 📄 License
-
-MIT — see [LICENSE](LICENSE).
+- **Asymmetric** — ElGamal, Textbook RSA, RSA-OAEP, Hybrid
+- **Block ciphers** — DES, Triple DES, AES-128, AES-192, AES-256, AES-GCM
+- **Blockchain** — Proof of work, Consensus
+- **Certificates** — X.509
+- **Classical** — Caesar, Substitution, Vigenère, Atbash, ROT13, Rail Fence, Columnar
+- **Elliptic curves** — Finite field, ECDH
+- **Experiments** — Digest comparison, Tag verification, Password verification
+- **Hashing & HMAC** — MD5, SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, SHA3-224, SHA3-256, SHA3-384, SHA3-512, HMAC-MD5, HMAC-SHA-256, HMAC-SHA-512, PBKDF2, Compare hashes
+- **Key distribution** — Diffie-Hellman
+- **Mathematics** — Add, Subtract, Multiply, Power, GCD, Extended Euclid, Modular inverse, Generate prime, Test prime, Fermat, Totient, CRT
+- **Performance** — Benchmark
+- **Signatures** — RSA-PSS, ECDSA, DSA, Lamport
+- **Streams** — LCG, Secure random, XOR, Vernam, One-time pad, RC4, Salsa20
