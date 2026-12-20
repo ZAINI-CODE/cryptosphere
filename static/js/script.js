@@ -1,3 +1,4 @@
+import { inventory } from "./inventory.js";
 import { rounds } from "./rounds.js";
 import { sky } from "./art.js";
 const $ = (s) => document.querySelector(s),
@@ -290,6 +291,8 @@ function lab(t) {
   let f = $("#lab"),
     get = (k) => f.elements.namedItem(k),
     out = $("#out");
+  const remember =
+    name === "X.509" ? inventory(f, api, download, notice) : null;
   function visible() {
     let a = get("action")?.value;
     for (let k in fields) {
@@ -305,12 +308,50 @@ function lab(t) {
               "authority",
               "authority key",
             ],
+            "Create intermediate": [
+              "authority",
+              "authority key",
+              "subject",
+              "kind",
+              "days",
+              "intermediate",
+              "intermediate key",
+            ],
+            "Revoke intermediate": [
+              "authority",
+              "authority key",
+              "intermediate",
+              "root crl",
+            ],
             "Self-sign": ["kind", "subject", "days", "leaf key", "certificate"],
             "Create CSR": ["kind", "subject", "csr", "leaf key"],
-            Issue: ["authority", "authority key", "days", "csr", "certificate"],
+            Issue: [
+              "authority",
+              "intermediate",
+              "intermediate key",
+              "root crl",
+              "authority key",
+              "days",
+              "csr",
+              "certificate",
+            ],
             Inspect: ["certificate"],
-            Validate: ["authority", "certificate", "crl"],
-            Revoke: ["authority", "authority key", "certificate", "crl"],
+            Validate: [
+              "authority",
+              "intermediate",
+              "root crl",
+              "certificate",
+              "crl",
+            ],
+            Revoke: [
+              "authority",
+              "intermediate",
+              "intermediate key",
+              "root crl",
+              "authority key",
+              "certificate",
+              "crl",
+            ],
           }[a].includes(k);
       else if (k === "scalar") show = a === "Multiply";
       else if (k === "second point") show = a === "Add";
@@ -363,6 +404,8 @@ function lab(t) {
       out.innerHTML = `<small>${r.ms} ms</small><pre>${esc(r.output)}</pre><button id="copy">Copy</button><button id="dl">Download</button>${["Encrypt", "Decrypt"].includes(params.action) ? '<button id="reuse">Use output</button>' : ""}${metrics(r.rows)}
  ${r.points ? `<svg viewBox="0 0 300 300" class="curve">${r.points.map(([x, y]) => `<circle cx="${10 + (x * 280) / r.modulus}" cy="${290 - (y * 280) / r.modulus}" fill="${r.selected?.join() === [x, y].join() ? "#39ccbd" : "currentColor"}" r="3"><title>${x}, ${y}</title></circle>`).join("")}</svg>` : ""}
  <h3>Calculation steps</h3><ol>${r.steps.map((s) => "<li>" + esc(s) + "</li>").join("")}</ol>`;
+      if (remember)
+        remember(r, params).catch(() => notice("Inventory unavailable"));
       if (r.frames) rounds(out, r);
       $("#copy").onclick = () =>
         navigator.clipboard
