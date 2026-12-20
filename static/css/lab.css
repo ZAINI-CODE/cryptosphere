@@ -1,0 +1,58 @@
+.rounds {
+  padding: 18px 0;
+}
+.stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 12px;
+  font-size: 13px;
+}
+.stages > div {
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 11px;
+}
+.stages code {
+  display: block;
+  color: var(--accent);
+  margin-top: 5px;
+  font:
+    14px Consolas,
+    monospace;
+}
+.matrix {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  text-align: center;
+}
+.matrix code {
+  padding: 5px 0;
+  background: var(--card);
+  border-radius: 5px;
+}
+.matrix .changed {
+  background: #9773ff33;
+  color: var(--text);
+}
+.rounds .row button {
+  min-width: 43px !important;
+  flex: 0;
+}
+.rounds .row {
+  gap: 3px;
+}
+.rounds select {
+  padding-inline: 6px;
+}
+.shelf {
+  padding: 15px 0;
+}
+.shelf button {
+  font-size: 13px;
+}
+.shelf article {
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+}

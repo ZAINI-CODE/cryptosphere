@@ -1,3 +1,4 @@
+import { rounds } from "./rounds.js";
 import { sky } from "./art.js";
 const $ = (s) => document.querySelector(s),
   all = (s) => [...document.querySelectorAll(s)];
@@ -362,6 +363,7 @@ function lab(t) {
       out.innerHTML = `<small>${r.ms} ms</small><pre>${esc(r.output)}</pre><button id="copy">Copy</button><button id="dl">Download</button>${["Encrypt", "Decrypt"].includes(params.action) ? '<button id="reuse">Use output</button>' : ""}${metrics(r.rows)}
  ${r.points ? `<svg viewBox="0 0 300 300" class="curve">${r.points.map(([x, y]) => `<circle cx="${10 + (x * 280) / r.modulus}" cy="${290 - (y * 280) / r.modulus}" fill="${r.selected?.join() === [x, y].join() ? "#39ccbd" : "currentColor"}" r="3"><title>${x}, ${y}</title></circle>`).join("")}</svg>` : ""}
  <h3>Calculation steps</h3><ol>${r.steps.map((s) => "<li>" + esc(s) + "</li>").join("")}</ol>`;
+      if (r.frames) rounds(out, r);
       $("#copy").onclick = () =>
         navigator.clipboard
           .writeText(r.output)
