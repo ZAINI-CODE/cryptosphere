@@ -1,0 +1,15 @@
+**
+!requirements.txt
+!app.py
+!LICENSE
+!sphere/
+!sphere/*.py
+!ciphers/
+!ciphers/*.py
+!templates/
+!templates/*.html
+!static/
+!static/**
+**/__pycache__/
+**/*.key
+**/*.pem
