@@ -31,7 +31,9 @@ Open [home](http://127.0.0.1:5000/) or the [dashboard](http://127.0.0.1:5000/das
 
 ## Check a file locally
 
-Run §python cli.py checksum "report.pdf"§ to print SHA-256. To check a trusted digest, add §--expect§ followed by its hexadecimal value. Select §--algorithm sha512§ or §--algorithm sha3_256§ when the reference uses that algorithm. The command reads one MiB at a time and sends no file data to the server. Exit codes are 0 for a printed digest or match, 1 for a mismatch and 2 for invalid input or a read error.
+Run `python cli.py checksum "report.pdf"` to print SHA-256. To check a trusted digest, add `--expect` followed by its hexadecimal value. Select `--algorithm sha512` or `--algorithm sha3_256` when the reference uses that algorithm. The command reads one MiB at a time and sends no file data to the server. Exit codes are 0 for a printed digest or match, 1 for a mismatch and 2 for invalid input or a read error.
+
+For a reproducible check, create a file containing exactly the three ASCII bytes abc without a newline. Its expected SHA-256 digest is ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad.
 
 ## First exercises
 
