@@ -1,3 +1,4 @@
+import { trends } from "./trends.js";
 import { teach } from "./lessons.js";
 import { inventory } from "./inventory.js";
 import { rounds } from "./rounds.js";
@@ -160,7 +161,24 @@ function overview(rows) {
  ]
    .map(([k, v]) => `<div class="panel"><small>${k}</small><h2>${v}</h2></div>`)
    .join("")}</div>
- <h2>Quick access</h2><div class="four">${["AES-GCM", "SHA-256", "RSA-OAEP", "Benchmark"].map((x) => link(x, icon(tools.find((t) => t.name === x).group) + "<h3>" + x + "</h3>", "panel")).join("")}</div>
+ <h2>Quick access</h2><div class="four">${[
+   ...new Set([
+     tools.find((t) => t.name === pref.favorite)?.name || "AES-GCM",
+     "SHA-256",
+     "RSA-OAEP",
+     "Benchmark",
+     "AES-GCM",
+   ]),
+ ]
+   .slice(0, 4)
+   .map((x) =>
+     link(
+       x,
+       icon(tools.find((t) => t.name === x).group) + "<h3>" + x + "</h3>",
+       "panel",
+     ),
+   )
+   .join("")}</div>
  <div class="split"><div class="panel"><h3>Recent operations</h3>${
    rows
      .slice(0, 5)
@@ -438,7 +456,7 @@ function lab(t) {
 }
 function records(rows) {
   $("#content").innerHTML =
-    `<p>CryptoSphere · Retained metadata only. Successful execution can include a verification mismatch.</p><div class="row"><input id="term" placeholder="Search history" aria-label="Filter"><select id="status" aria-label="Status">${opts(["All", "Success", "Failed"])}</select><input type="date" id="date" aria-label="Date"><select id="sort" aria-label="Sort">${opts(["Newest", "Oldest", "Slowest"])}</select></div><button id="csv">Export CSV</button><button id="pdf">Print / Save PDF</button><button id="clear">Clear history</button><div id="events"></div>`;
+    `<p>CryptoSphere · Retained metadata only. Successful execution can include a verification mismatch.</p><div class="row"><input id="term" placeholder="Search history" aria-label="Filter"><select id="status" aria-label="Status">${opts(["All", "Success", "Failed"])}</select><input type="date" id="date" aria-label="Date"><select id="sort" aria-label="Sort">${opts(["Newest", "Oldest", "Slowest"])}</select></div><button id="csv">Export CSV</button><button id="pdf">Print / Save PDF</button><button id="clear">Clear history</button><div id="trends"></div><div id="events"></div>`;
   let page = 0;
   async function remove(p) {
     records(await api("history", p, "DELETE"));
@@ -458,6 +476,7 @@ function records(rows) {
     );
     if ($("#sort").selectedIndex === 1) a.reverse();
     if ($("#sort").selectedIndex === 2) a.sort((x, y) => y.ms - x.ms);
+    trends($("#trends"), a);
     $("#events").innerHTML =
       a
         .map(
@@ -621,6 +640,12 @@ function resource(n) {
     box.innerHTML =
       "<p>Change appearance from the header. Shortening retention prunes older events on your next history or overview visit.</p>" +
       [
+        [
+          "favorite",
+          "Preferred quick access",
+          tools.map((t) => t.name),
+          "AES-GCM",
+        ],
         ["runs", "Benchmark runs", [1, 3, 5, 10, 25], 5],
         ["speed", "Step delay in ms", [25, 50, 100], 50],
         ["days", "Retention days", [1, 7, 30], 30],
