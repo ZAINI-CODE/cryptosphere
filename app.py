@@ -12,8 +12,31 @@ from ciphers import get_cipher
 from ciphers.hashes import compute_hashes, identify_hash, SUPPORTED_HASHES
 
 app = Flask(__name__)
+
+
+def session_secret():
+    if os.getenv("SECRET_KEY"):
+        return os.environ["SECRET_KEY"]
+    if (
+        os.getenv("HTTPS_ONLY") == "1"
+        or os.getenv("BIND_HOST", "127.0.0.1") != "127.0.0.1"
+    ):
+        raise RuntimeError("Set SECRET_KEY for public or HTTPS deployments")
+    path = Path(app.instance_path) / "session.key"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        with os.fdopen(
+            os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb"
+        ) as f:
+            f.write(secrets.token_bytes(32))
+    key = path.read_bytes()
+    if len(key) != 32:
+        raise RuntimeError("Invalid local session key")
+    return key
+
+
 app.config.update(
-    SECRET_KEY=os.getenv("SECRET_KEY") or secrets.token_bytes(32),
+    SECRET_KEY=session_secret(),
     MAX_CONTENT_LENGTH=1024 * 1024,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Strict",
