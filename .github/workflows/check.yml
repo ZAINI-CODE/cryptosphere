@@ -17,5 +17,12 @@ jobs:
         run: |
           docker build -t cryptosphere .
           docker run -d --name sphere -p 127.0.0.1:5050:5000 -e SECRET_KEY="$(openssl rand -hex 32)" cryptosphere
-          curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:5050/health
+          for i in {1..60}; do
+            status=$(docker inspect --format '{{.State.Health.Status}}' sphere)
+            if [ "$status" = healthy ]; then break; fi
+            if [ "$(docker inspect --format '{{.State.Running}}' sphere)" != true ]; then break; fi
+            sleep 1
+          done
+          if [ "$status" != healthy ]; then docker logs sphere; exit 1; fi
+          curl --fail http://127.0.0.1:5050/health
           curl --fail http://127.0.0.1:5050/api/run -H 'Content-Type: application/json' -d '{"name":"Caesar","params":{"text":"ABC"},"save":false}' | python -c 'import json,sys; assert json.load(sys.stdin)["output"]=="DEF"'
