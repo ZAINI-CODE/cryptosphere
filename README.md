@@ -29,6 +29,10 @@ python3 -m venv .venv
 
 Open [home](http://127.0.0.1:5000/) or the [dashboard](http://127.0.0.1:5000/dashboard). No frontend build or account is required. Press Ctrl+C in a foreground server terminal to stop. If port 5000 is busy, check the existing health endpoint before launching another server.
 
+## Check a file locally
+
+Run §python cli.py checksum "report.pdf"§ to print SHA-256. To check a trusted digest, add §--expect§ followed by its hexadecimal value. Select §--algorithm sha512§ or §--algorithm sha3_256§ when the reference uses that algorithm. The command reads one MiB at a time and sends no file data to the server. Exit codes are 0 for a printed digest or match, 1 for a mismatch and 2 for invalid input or a read error.
+
 ## First exercises
 
 1. In AES-GCM, leave the key blank, execute and choose Use output. Execute again to recover your message. The Base64 envelope contains nonce, encrypted bytes and tag. Other block modes are unauthenticated. ECB exposes repeated blocks.
