@@ -56,3 +56,4 @@ node_modules/
 dist/
 playwright-report/
 test-results/
+docs/screenshots/aes.png
