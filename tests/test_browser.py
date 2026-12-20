@@ -31,6 +31,8 @@ def test_browser(tmp_path, monkeypatch):
         p.click("#run")
         p.wait_for_selector("#reuse")
 
+        p.click('[aria-label="Next round"]')
+        assert "SubBytes" in p.inner_text(".stages")
         p.click("#reuse")
         p.click("#run")
         p.wait_for_selector("pre")
@@ -40,6 +42,33 @@ def test_browser(tmp_path, monkeypatch):
         p.click("#matches a")
         p.click("#run")
         p.wait_for_selector("progress")
+        p.goto(base + "/dashboard#DES")
+        p.click("#run")
+        p.click('[aria-label="Next round"]')
+        assert "S-boxes" in p.inner_text(".stages")
+        p.goto(base + "/dashboard#X.509")
+        for action in [
+            "Create CA",
+            "Create intermediate",
+            "Create CSR",
+            "Issue",
+            "Validate",
+            "Revoke",
+            "Validate",
+        ]:
+            p.select_option("[name=action]", action)
+            if action == "Create intermediate":
+                p.fill("[name=days]", "60")
+                p.fill("[name=subject]", "Department")
+            if action == "Create CSR":
+                p.fill("[name=subject]", "Student")
+            if action == "Issue":
+                p.fill("[name=days]", "10")
+            p.click("#run")
+            p.wait_for_selector("#out pre")
+        assert p.inner_text("#out pre") == "Revoked"
+        p.wait_for_selector(".shelf article:nth-of-type(4)")
+        assert "PRIVATE KEY" not in p.evaluate("sessionStorage.certificates")
         p.goto(base + "/dashboard#Reports")
         with p.expect_download() as download:
             p.click("#csv")
