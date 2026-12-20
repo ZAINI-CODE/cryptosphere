@@ -106,7 +106,7 @@ function explorer(g) {
 }
 function landing() {
   $("#app").innerHTML =
-    `<header>${brand}<nav><a href="/">Home</a><a href="#features">Features</a><a href="#algorithms">Algorithms</a><a href="#how">How it works</a>${["Course coverage", "About", "Help", "Documentation"].map((x) => link(x)).join("")}</nav>${theme()}${launch}<button id="menu" aria-label="Menu">☰</button></header>
+    `<header>${brand}<nav><a href="https://github.com/ZAINI-CODE/cryptosphere">GitHub</a><a href="/">Home</a><a href="#features">Features</a><a href="#algorithms">Algorithms</a><a href="#how">How it works</a>${["Course coverage", "About", "Help", "Documentation"].map((x) => link(x)).join("")}</nav>${theme()}${launch}<button id="menu" aria-label="Menu">☰</button></header>
  <div class="hero"><a class="badge" href="#algorithms">●　Interactive cryptography lab　→</a><h1>Explore the science<br>of <em>digital security.</em></h1><p>Encrypt a message, trace the math and compare real performance.<br>Explore cryptography one experiment at a time.</p>
  ${launch} <a class="button" href="#algorithms">Explore algorithms</a><canvas></canvas></div>
  <main><section id="features"><small>Inside CryptoSphere</small><h2>From letters to chains of trust.</h2><div class="grid">${groups
@@ -129,7 +129,7 @@ function landing() {
  <section id="algorithms"><small>${tools.length} tools</small><h2>Choose an experiment.</h2><div id="explore"></div></section>
  <section id="how"><small>How it works</small><h2>Inside the dashboard</h2><p>Choose AES-GCM for confidentiality, SHA-256 for integrity or ECDSA for authenticity. Enter sample data, execute and inspect the results. Compare timings in Benchmark.</p><iframe loading="lazy" title="Live dashboard preview" src="/dashboard"></iframe></section>
  <section><h2>Built for the classroom.</h2><p>${academic}</p><p>Python · Flask · SQLite · JavaScript</p>${faq()}<br>${launch}</section>
- <footer>${brand}<p>© ${new Date().getFullYear()} · Based on Crypto Toolkit by Zhandos Timuruly · MIT</p>${link("Documentation")} · ${link("Help")} · ${link("About")}</footer></main>`;
+ <footer>${brand}<a href="https://github.com/ZAINI-CODE/cryptosphere">GitHub repository ↗</a><p>© ${new Date().getFullYear()} · Based on Crypto Toolkit by Zhandos Timuruly · MIT</p>${link("Documentation")} · ${link("Help")} · ${link("About")}</footer></main>`;
   sky($("canvas"));
   explorer();
   $("#menu").onclick = () => $("nav").classList.toggle("open");
