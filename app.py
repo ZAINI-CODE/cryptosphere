@@ -49,6 +49,8 @@ app.config.update(
 lock = threading.Lock()
 requests_by_ip = {}
 slots = threading.BoundedSemaphore(3)
+# All tools register during import. Reuse only the public schema, never run data.
+catalog_json = app.json.response(list(catalog.values())).get_data()
 
 
 def db():
@@ -60,6 +62,8 @@ def db():
         id INTEGER PRIMARY KEY, owner TEXT, created INTEGER, name TEXT,
         operation TEXT, ms REAL, status TEXT, bytes INTEGER, metrics TEXT)""")
     conn.execute("CREATE INDEX IF NOT EXISTS owner_date ON events(owner,created)")
+    conn.execute("CREATE INDEX IF NOT EXISTS events_created ON events(created)")
+    conn.execute("CREATE INDEX IF NOT EXISTS events_owner_id ON events(owner,id)")
     return conn
 
 
@@ -138,15 +142,16 @@ def health():
 
 @app.get("/api/catalog")
 def listing():
-    return jsonify(list(catalog.values()))
+    return app.response_class(catalog_json, mimetype="application/json")
 
 
 def retain(conn, days):
     conn.execute("DELETE FROM events WHERE created<?", (int(time.time()) - 30 * 86400,))
-    conn.execute(
-        "DELETE FROM events WHERE owner=? AND created<?",
-        (owner(), int(time.time()) - days * 86400),
-    )
+    if days < 30:
+        conn.execute(
+            "DELETE FROM events WHERE owner=? AND created<?",
+            (owner(), int(time.time()) - days * 86400),
+        )
 
 
 @app.route("/api/history", methods=["GET", "DELETE"])
@@ -198,14 +203,16 @@ def execute():
     failure = None
     size = 0
     try:
-        size = (
-            len(raw(p["file"]))
-            if p.get("file")
-            else len(p.get("text", catalog[name]["fields"].get("text", "")).encode())
+        fields = catalog[name]["fields"]
+        payload = (
+            raw(p["file"])
+            if "file" in fields and p.get("file")
+            else p.get("text", fields.get("text", "")).encode()
         )
+        size = len(payload)
         if size > 262144:
             raise InputError("Maximum input is 256 KiB.")
-        value = invoke(name, p)
+        value = invoke(name, p, payload=payload)
         if name == "Benchmark":
             size = value["rows"][0]["bytes"]
     except InputError as ex:
@@ -237,7 +244,9 @@ def execute():
                 ),
             )
             conn.execute(
-                "DELETE FROM events WHERE owner=? AND id NOT IN (SELECT id FROM events WHERE owner=? ORDER BY id DESC LIMIT 500)",
+                """DELETE FROM events WHERE owner=? AND id <= (
+                    SELECT id FROM events WHERE owner=? ORDER BY id DESC LIMIT 1 OFFSET 500
+                )""",
                 (owner(), owner()),
             )
     if failure:

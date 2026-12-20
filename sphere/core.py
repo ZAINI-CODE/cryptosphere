@@ -48,7 +48,7 @@ def result(out, *steps, **fill):
     return dict(output=str(out), steps=list(map(str, steps)), fill=fill)
 
 
-def invoke(name, params):
+def invoke(name, params, *, payload=None):
     check(type(params) == dict and name in catalog, "Unknown operation.")
     data = {}
     for k, v in catalog[name]["fields"].items():
@@ -57,7 +57,10 @@ def invoke(name, params):
             type(val) == str and (not isinstance(v, list) or val in v), f"Invalid {k}."
         )
         data[k] = val
-    return handlers[name](name, **data)
+    handler = handlers[name]
+    if handler is digest:
+        return handler(name, **data, payload=payload)
+    return handler(name, **data)
 
 
 pair = ["Encrypt", "Decrypt"]
@@ -313,8 +316,8 @@ digests = {
 }
 
 
-def digest(name, text, expected="", key=None, iterations=None, salt="", file=""):
-    data = raw(file) if file else text.encode()
+def digest(name, text, expected="", key=None, iterations=None, salt="", file="", *, payload=None):
+    data = payload if payload is not None else (raw(file) if file else text.encode())
     fill = {}
     if iterations:
         count = integer(iterations, 10000, 1000000)
@@ -330,12 +333,12 @@ def digest(name, text, expected="", key=None, iterations=None, salt="", file="")
         check(key, "Enter the HMAC key.")
         value = hmac.digest(key.encode(), data, digests[name[5:]])
     elif name == "Compare hashes":
-        return result(
-            "\n".join(
-                f"{n} · {hashlib.new(a,data).hexdigest()}" for n, a in digests.items()
-            ),
-            *[f"{n} → {hashlib.new(a).digest_size*8} bits" for n, a in digests.items()],
-        )
+        outputs, steps = [], []
+        for label, algorithm in digests.items():
+            h = hashlib.new(algorithm, data)
+            outputs.append(f"{label} · {h.hexdigest()}")
+            steps.append(f"{label} → {h.digest_size * 8} bits")
+        return result("\n".join(outputs), *steps)
     else:
         value = hashlib.new(digests[name], data).digest()
     out = value.hex()
