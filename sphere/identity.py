@@ -199,7 +199,7 @@ def pem(obj):
 
 
 def constraints(ca):
-    return x509.BasicConstraints(ca=ca, path_length=0 if ca else None)
+    return x509.BasicConstraints(ca=ca, path_length=1 if ca else None)
 
 
 def issue(subject, issuer, pub, key, days, ca, now):
@@ -237,6 +237,9 @@ def pki(name, action, kind, subject, days, certificate, csr, crl, **p):
         cert = issue(dn, dn, k.public_key(), k, integer(days, 1, 3650), ca, now)
         fill = (
             {
+                "intermediate": "",
+                "intermediate key": "",
+                "root crl": "",
                 "authority": pem(cert),
                 "authority key": private(k),
                 "crl": "",
@@ -246,9 +249,10 @@ def pki(name, action, kind, subject, days, certificate, csr, crl, **p):
             else {"certificate": pem(cert), "leaf key": private(k)}
         )
         return result(pem(cert), f"Self-signed · {subject}", **fill)
-    if action != "Issue":
+    if action not in ("Issue", "Create intermediate", "Revoke intermediate"):
         c = x509.load_pem_x509_certificate(certificate.encode())
         info = [
+            f"Fingerprint SHA-256 · {c.fingerprint(sha).hex()}",
             f"Subject · {c.subject.rfc4514_string()}",
             f"Issuer · {c.issuer.rfc4514_string()}",
             f"Serial · {c.serial_number}",
@@ -265,15 +269,80 @@ def pki(name, action, kind, subject, days, certificate, csr, crl, **p):
         and root.not_valid_before_utc <= now <= root.not_valid_after_utc,
         "Invalid teaching root.",
     )
+    signer = "authority key"
+    path = [root.subject.rfc4514_string()]
+    if action == "Revoke intermediate":
+        check(bool(p["intermediate"]), "Select an intermediate.")
+        c = x509.load_pem_x509_certificate(p["intermediate"].encode())
+        crl = p["root crl"]
+    elif p["intermediate"] and action != "Create intermediate":
+        mid = x509.load_pem_x509_certificate(p["intermediate"].encode())
+        mid.verify_directly_issued_by(root)
+        check(
+            root.extensions.get_extension_for_class(
+                x509.BasicConstraints
+            ).value.path_length
+            != 0,
+            "Root disallows intermediate issuers.",
+        )
+        check(
+            mid.extensions.get_extension_for_class(x509.BasicConstraints).value.ca
+            and mid.extensions.get_extension_for_class(
+                x509.KeyUsage
+            ).value.key_cert_sign
+            and mid.not_valid_before_utc <= now <= mid.not_valid_after_utc,
+            "Invalid intermediate CA.",
+        )
+        if p["root crl"]:
+            rev = x509.load_pem_x509_crl(p["root crl"].encode())
+            check(
+                rev.issuer == root.subject
+                and rev.is_signature_valid(root.public_key())
+                and rev.last_update_utc <= now <= rev.next_update_utc,
+                "Invalid root CRL.",
+            )
+            check(
+                rev.get_revoked_certificate_by_serial_number(mid.serial_number) is None,
+                "Intermediate revoked.",
+            )
+        path.append(mid.subject.rfc4514_string())
+        signer = "intermediate key"
+        root = mid
     if action != "Validate":
         k = readkey(
-            p["authority key"],
+            p[signer],
             "RSA" if isinstance(root.public_key(), rsa.RSAPublicKey) else "ECC",
             True,
         )
         check(
             public(k.public_key()) == public(root.public_key()),
             "Authority key mismatch.",
+        )
+    if action == "Create intermediate":
+        check(
+            root.extensions.get_extension_for_class(
+                x509.BasicConstraints
+            ).value.path_length
+            != 0,
+            "Root disallows intermediate issuers.",
+        )
+        check(0 < len(subject.strip()) <= 64, "Enter a short CA name.")
+        dn = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, subject)])
+        check(dn != root.subject, "Use a distinct issuer name.")
+        child = generate(kind)
+        days = integer(days, 1, 3650)
+        check(
+            now + timedelta(days=days) <= root.not_valid_after_utc,
+            "Shorten the intermediate lifetime.",
+        )
+        mid = issue(dn, root.subject, child.public_key(), k, days, True, now)
+        return result(
+            pem(mid),
+            path[0] + " → " + dn.rfc4514_string(),
+            intermediate=pem(mid),
+            certificate="",
+            crl="",
+            **{"intermediate key": private(child)},
         )
     if action == "Issue":
         req = x509.load_pem_x509_csr(csr.encode())
@@ -292,7 +361,8 @@ def pki(name, action, kind, subject, days, certificate, csr, crl, **p):
         )
     c.verify_directly_issued_by(root)
     check(
-        not c.extensions.get_extension_for_class(x509.BasicConstraints).value.ca,
+        c.extensions.get_extension_for_class(x509.BasicConstraints).value.ca
+        == (action == "Revoke intermediate"),
         "Use an issued leaf.",
     )
     old = []
@@ -306,7 +376,11 @@ def pki(name, action, kind, subject, days, certificate, csr, crl, **p):
         )
         old = list(rev)
     revoked = any(r.serial_number == c.serial_number for r in old)
-    if action == "Revoke":
+    if action in ("Revoke", "Revoke intermediate"):
+        check(
+            root.extensions.get_extension_for_class(x509.KeyUsage).value.crl_sign,
+            "Issuer cannot sign CRLs.",
+        )
         check(not revoked, "Already revoked.")
         builder = (
             x509.CertificateRevocationListBuilder()
@@ -323,7 +397,11 @@ def pki(name, action, kind, subject, days, certificate, csr, crl, **p):
             .build()
         )
         out = pem(builder.add_revoked_certificate(item).sign(k, sha))
-        return result(out, "Signed CRL · valid for 7 days", crl=out)
+        return result(
+            out,
+            "Signed CRL · valid for 7 days",
+            **{"root crl" if action == "Revoke intermediate" else "crl": out},
+        )
     check(
         c.not_valid_before_utc <= now <= c.not_valid_after_utc,
         "Outside validity period.",
@@ -336,17 +414,24 @@ def pki(name, action, kind, subject, days, certificate, csr, crl, **p):
             + ("not listed on supplied CRL" if crl else "revocation unknown")
         ),
         *info,
-        "Teaching root → signed leaf",
+        " → ".join(path + [c.subject.rfc4514_string()]),
+        (
+            "Intermediate status unknown"
+            if len(path) > 1 and not p["root crl"]
+            else "Check supplied CRLs for freshness"
+        ),
     )
 
 
 register(
     "Certificates",
     "X.509",
-    "One teaching root and one leaf. Create a CA, create a CSR, then issue with a shorter lifetime. Trust only your own test CA. No browser trust changes.",
+    "Create a teaching root and optionally an intermediate with a shorter lifetime. Create a CA, create a CSR, then issue with a shorter lifetime. Trust only your own test CA. No browser trust changes.",
     {
         "action": [
             "Create CA",
+            "Create intermediate",
+            "Revoke intermediate",
             "Self-sign",
             "Create CSR",
             "Issue",
@@ -359,6 +444,9 @@ register(
         "days": "365",
         "authority": "",
         "authority key": "",
+        "intermediate": "",
+        "intermediate key": "",
+        "root crl": "",
         "leaf key": "",
         "csr": "",
         "certificate": "",
