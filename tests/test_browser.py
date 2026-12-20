@@ -69,6 +69,11 @@ def test_browser(tmp_path, monkeypatch):
         assert p.inner_text("#out pre") == "Revoked"
         p.wait_for_selector(".shelf article:nth-of-type(4)")
         assert "PRIVATE KEY" not in p.evaluate("sessionStorage.certificates")
+        p.goto(base + "/dashboard#Learning%20center")
+        p.select_option("#topic", "Classical")
+        assert p.locator("#guided details").count() == 1
+        p.locator("#quiz button").nth(1).click()
+        assert "Correct" in p.inner_text("#quiz")
         p.goto(base + "/dashboard#Reports")
         with p.expect_download() as download:
             p.click("#csv")
