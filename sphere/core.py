@@ -267,7 +267,13 @@ def symmetric(name, action, text, key, mode=None, **p):
         )
         if not enc and padded:
             out = unpad(out, n)
-    return result(b64(prefix + out) if enc else out.decode(), *steps, key=k.hex())
+    response = result(b64(prefix + out) if enc else out.decode(), *steps, key=k.hex())
+    if name.startswith("AES") or name == "DES":
+        from .rounds import trace
+
+        response["frames"] = trace(name, k, data, prefix, mode, enc)
+        response["mode"] = mode or "GCM"
+    return response
 
 
 for name, size in sizes.items():
